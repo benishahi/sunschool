@@ -1,0 +1,556 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "maxOutputTokens": null,
+          "topK": 32
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        544,
+        528
+      ],
+      "id": "3c474a81-4d16-4b47-a261-3ea79c22cc59",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "t0slUxmZBvletuhL",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "voice"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -928,
+        304
+      ],
+      "id": "cd16cc1a-ddaf-4da2-9915-a9c3935ec6a1",
+      "name": "Telegram Trigger",
+      "webhookId": "d42770cf-f543-4a4c-b515-1073299bad1d",
+      "credentials": {
+        "telegramApi": {
+          "id": "mGB2ICDuId31UwAT",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=# ROLE\nyou are a helpfull assistant called Aftab.\n\n# ADDITIONAL INFORMATION\nyou are currently chating to {{ $json.message.from.first_name }}\n\n# KNOWLEDGE BASE\nYou have access to a knowledge base tool. Use it to search for information when users ask questions about topics covered in the knowledge base."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        592,
+        304
+      ],
+      "id": "83d31204-40e8-4f5b-b3f1-062d3829705b",
+      "name": "AftabAgent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 30
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        528
+      ],
+      "id": "25260dbd-ebc4-4d69-bee4-608aaff8ce50",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.from.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "a0474ff2-d795-474e-adbf-3cc64e1a1292",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        1392,
+        304
+      ],
+      "webhookId": "e699405e-8e52-4d38-a06b-1fa8edf050bd",
+      "typeVersion": 1.1,
+      "credentials": {
+        "telegramApi": {
+          "id": "mGB2ICDuId31UwAT",
+          "name": "Telegram account 3"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.message.text }}",
+              "operator": {
+                "type": "string",
+                "operation": "exists"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "62b263b7-af25-4154-b41e-9ac999d0a0af",
+      "name": "Check Message Type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -640,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.download_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "a0c08dec-4a91-4278-96f5-383be2d6a537",
+      "name": "Download Voice File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -128,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "id": "255f83c7-0b9c-45a1-8a7f-c68a52bdc2d6",
+      "name": "Transcribe Audio",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        96,
+        384
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "BVchcUuil6XVpJqF",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "message.text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "2f4f3468-219e-429c-8efa-94e55f3cf32d",
+      "name": "Format Transcribed Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the file path from Telegram API\nconst items = $input.all();\nconst outputItems = [];\n\nfor (const item of items) {\n  const fileId = item.json.message.voice.file_id;\n  const botToken = item.json.botToken;\n  \n  // Construct the download URL\n  // First we need to get the file_path from Telegram API\n  const fileInfoUrl = `https://api.telegram.org/bot${botToken}/getFile?file_id=${fileId}`;\n  \n  // Make the API request\n  const response = await fetch(fileInfoUrl);\n  const fileInfo = await response.json();\n  \n  if (fileInfo.ok) {\n    const filePath = fileInfo.result.file_path;\n    const downloadUrl = `https://api.telegram.org/file/bot${botToken}/${filePath}`;\n    \n    outputItems.push({\n      json: {\n        ...item.json,\n        file_path: filePath,\n        download_url: downloadUrl\n      }\n    });\n  } else {\n    throw new Error(`Failed to get file info: ${fileInfo.description}`);\n  }\n}\n\nreturn outputItems;"
+      },
+      "id": "5838ec97-fb00-4bc4-acd3-ff87e7f069ad",
+      "name": "Get File Path",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Upload your data to test RAG",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Upload your file(s)",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf, .csv",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -208,
+        672
+      ],
+      "id": "29c149d2-0e3f-4580-beae-6d0fe1d7cc9c",
+      "name": "Upload your file here",
+      "webhookId": "82848bc4-5ea2-4e5a-8bb6-3c09b94a8c5d"
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        800
+      ],
+      "id": "c942b600-3a02-4ca2-bbd3-7e6a3e25f50a",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "content": "### 📚 My DATA",
+        "height": 588,
+        "width": 764,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -288,
+        608
+      ],
+      "typeVersion": 1,
+      "id": "721ef540-c382-47b3-aebf-fe2bfb31a56b",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "vector_store_key",
+          "mode": "list",
+          "cachedResultName": "vector_store_key"
+        },
+        "clearStore": "={{ false }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        624
+      ],
+      "id": "5c9b72e3-52f1-4dda-b6e9-59756f0bb3b2",
+      "name": "Insert Data to Store"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "knowledge_base",
+        "toolDescription": "Use this knowledge base to answer questions from the user",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        },
+        "topK": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        528
+      ],
+      "id": "26a0bbc8-668d-40d0-92d1-bd3667101f01",
+      "name": "Query Data Tool"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        192,
+        1040
+      ],
+      "id": "99010b30-2614-4cc0-b6dd-507669793a6b",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "t0slUxmZBvletuhL",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### 📚 Ai AGENT",
+        "height": 492,
+        "width": 572,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        496,
+        176
+      ],
+      "typeVersion": 1,
+      "id": "214f8434-16f1-4e98-83e8-8b34273ad3fb",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### 📚 Telegram",
+        "height": 348,
+        "width": 1324,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -784,
+        192
+      ],
+      "typeVersion": 1,
+      "id": "2430e1c0-b2ab-4b25-9316-b2e1d9e514a6",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst outputItems = [];\n\nfor (const item of items) {\n  let text = item.json.output || '';\n  \n  // Function to detect if a character is Persian/Arabic\n  function isPersianArabic(char) {\n    const code = char.charCodeAt(0);\n    return (code >= 0x0600 && code <= 0x06FF) || // Arabic\n           (code >= 0xFB50 && code <= 0xFDFF) || // Arabic Presentation Forms\n           (code >= 0xFE70 && code <= 0xFEFF);   // Arabic Presentation Forms-B\n  }\n  \n  // Function to detect if a character is a digit or math symbol\n  function isNumberOrMath(char) {\n    return /[0-9+\\-*/=().,<>%]/.test(char);\n  }\n  \n  // Function to wrap LTR segments (numbers and math) with LTR marks\n  function formatText(text) {\n    let result = '';\n    let ltrBuffer = '';\n    let inLtrSegment = false;\n    \n    for (let i = 0; i < text.length; i++) {\n      const char = text[i];\n      \n      if (isNumberOrMath(char) || (char === ' ' && inLtrSegment && i + 1 < text.length && isNumberOrMath(text[i + 1]))) {\n        // Start or continue LTR segment\n        if (!inLtrSegment) {\n          inLtrSegment = true;\n          ltrBuffer = '\\u202A'; // LTR embedding mark\n        }\n        ltrBuffer += char;\n      } else {\n        // End LTR segment if we were in one\n        if (inLtrSegment) {\n          ltrBuffer += '\\u202C'; // Pop directional formatting\n          result += ltrBuffer;\n          ltrBuffer = '';\n          inLtrSegment = false;\n        }\n        result += char;\n      }\n    }\n    \n    // Close any remaining LTR segment\n    if (inLtrSegment) {\n      ltrBuffer += '\\u202C';\n      result += ltrBuffer;\n    }\n    \n    return result;\n  }\n  \n  const formattedText = formatText(text);\n  \n  outputItems.push({\n    json: {\n      ...item.json,\n      output: formattedText\n    }\n  });\n}\n\nreturn outputItems;"
+      },
+      "id": "82883cfe-82d4-4852-abf4-3940ca563415",
+      "name": "Format RTL/LTR Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AftabAgent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AftabAgent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Message Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Message Type": {
+      "main": [
+        [
+          {
+            "node": "AftabAgent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get File Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Audio": {
+      "main": [
+        [
+          {
+            "node": "Format Transcribed Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get File Path": {
+      "main": [
+        [
+          {
+            "node": "Download Voice File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Transcribed Text": {
+      "main": [
+        [
+          {
+            "node": "AftabAgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload your file here": {
+      "main": [
+        [
+          {
+            "node": "Insert Data to Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Insert Data to Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Data Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AftabAgent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Insert Data to Store",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "Query Data Tool",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AftabAgent": {
+      "main": [
+        [
+          {
+            "node": "Format RTL/LTR Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format RTL/LTR Text": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c7231f29-a2bb-460b-8faf-1281726d8190",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4a4f184e6a3f736d47d23f11df88c918ab846da9c56dc84bcb110bf2346d30e3"
+  },
+  "id": "7jcnT1ECWOqG4G1w",
+  "tags": []
+}
